@@ -10,22 +10,24 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  node-ci:
+    uses: alexrr04/workflows/.github/workflows/node-ci.yml@v1
+    with:
+      commands: |
+        pnpm check
+        pnpm format:check
+
   check:
     name: Check
+    if: always()
+    needs: [node-ci]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm check
-
-      - run: pnpm format:check
+      - name: All checks passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
