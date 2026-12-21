@@ -10,11 +10,20 @@ concurrency:
   group: reuse-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  reuse-compliance:
+    uses: alexrr04/workflows/.github/workflows/reuse-compliance.yml@v1
+
   reuse:
     name: Check
+    if: always()
+    needs: [reuse-compliance]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: fsfe/reuse-action@v6
+      - name: All checks passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
